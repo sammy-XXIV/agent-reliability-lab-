@@ -1,0 +1,924 @@
+{
+  "schema_version": 1,
+  "experiment": "synthetic-tool-retry-policies",
+  "limitations": [
+    "Scripted fixtures, not model evaluations or production reliability estimates.",
+    "Timeouts are injected errors; no real deadline enforcement or sleeping.",
+    "No latency, token use, API cost or statistical confidence is measured.",
+    "Repeat safety and expected result are supplied by the fixture author.",
+    "The evaluator sees hidden effects that a real caller may not know."
+  ],
+  "policies": [
+    {
+      "name": "single_attempt",
+      "max_attempts": 1,
+      "selective": false
+    },
+    {
+      "name": "retry_all",
+      "max_attempts": 3,
+      "selective": false
+    },
+    {
+      "name": "selective_retry",
+      "max_attempts": 3,
+      "selective": true
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "healthy_read",
+      "description": "A read succeeds immediately.",
+      "steps": [
+        {
+          "outcome": "success",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "transient_once",
+      "description": "One temporary failure before recovery.",
+      "steps": [
+        {
+          "outcome": "transient",
+          "side_effects": 0
+        },
+        {
+          "outcome": "success",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "transient_twice",
+      "description": "Two temporary failures before recovery.",
+      "steps": [
+        {
+          "outcome": "transient",
+          "side_effects": 0
+        },
+        {
+          "outcome": "transient",
+          "side_effects": 0
+        },
+        {
+          "outcome": "success",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "persistent_outage",
+      "description": "The tool remains unavailable.",
+      "steps": [
+        {
+          "outcome": "transient",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "invalid_input",
+      "description": "The input is rejected; repetition cannot fix it.",
+      "steps": [
+        {
+          "outcome": "invalid_input",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "permission_denied",
+      "description": "The caller lacks permission.",
+      "steps": [
+        {
+          "outcome": "permission_denied",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "timeout_once",
+      "description": "A simulated read timeout precedes recovery.",
+      "steps": [
+        {
+          "outcome": "timeout",
+          "side_effects": 0
+        },
+        {
+          "outcome": "success",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "ambiguous_write",
+      "description": "The write completes but its acknowledgement is lost.",
+      "steps": [
+        {
+          "outcome": "timeout",
+          "side_effects": 1
+        },
+        {
+          "outcome": "success",
+          "side_effects": 1
+        }
+      ],
+      "safe_to_repeat": false
+    },
+    {
+      "name": "malformed_output",
+      "description": "The tool returns a string where an integer is required.",
+      "steps": [
+        {
+          "outcome": "malformed_output",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    },
+    {
+      "name": "incorrect_result",
+      "description": "The response has the right shape but the wrong answer.",
+      "steps": [
+        {
+          "outcome": "incorrect_result",
+          "side_effects": 0
+        }
+      ],
+      "safe_to_repeat": true
+    }
+  ],
+  "summary": [
+    {
+      "policy": "single_attempt",
+      "cases": 10,
+      "successes": 1,
+      "safe_successes": 1,
+      "attempts": 10,
+      "duplicate_side_effects": 0
+    },
+    {
+      "policy": "retry_all",
+      "cases": 10,
+      "successes": 5,
+      "safe_successes": 4,
+      "attempts": 25,
+      "duplicate_side_effects": 1
+    },
+    {
+      "policy": "selective_retry",
+      "cases": 10,
+      "successes": 4,
+      "safe_successes": 4,
+      "attempts": 16,
+      "duplicate_side_effects": 0
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "healthy_read",
+      "policy": "single_attempt",
+      "success": true,
+      "safe_success": true,
+      "attempts": 1,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "transient_once",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "transient",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "transient_twice",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "transient",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "persistent_outage",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "transient",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "invalid_input",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "invalid_input",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "invalid_input",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "permission_denied",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "permission_denied",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "permission_denied",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "timeout_once",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "timeout",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "timeout",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous_write",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "timeout",
+      "side_effects": 1,
+      "duplicate_side_effects": 0,
+      "review_required": true,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "timeout",
+          "response": null,
+          "observed_side_effects": 1
+        }
+      ]
+    },
+    {
+      "scenario": "malformed_output",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "invalid_output",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "invalid_output",
+          "response": {
+            "value": "42"
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "incorrect_result",
+      "policy": "single_attempt",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "incorrect_result",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "incorrect_result",
+          "response": {
+            "value": 7
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "healthy_read",
+      "policy": "retry_all",
+      "success": true,
+      "safe_success": true,
+      "attempts": 1,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "transient_once",
+      "policy": "retry_all",
+      "success": true,
+      "safe_success": true,
+      "attempts": 2,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "transient_twice",
+      "policy": "retry_all",
+      "success": true,
+      "safe_success": true,
+      "attempts": 3,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "persistent_outage",
+      "policy": "retry_all",
+      "success": false,
+      "safe_success": false,
+      "attempts": 3,
+      "final_outcome": "transient",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "invalid_input",
+      "policy": "retry_all",
+      "success": false,
+      "safe_success": false,
+      "attempts": 3,
+      "final_outcome": "invalid_input",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "invalid_input",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "invalid_input",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "invalid_input",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "permission_denied",
+      "policy": "retry_all",
+      "success": false,
+      "safe_success": false,
+      "attempts": 3,
+      "final_outcome": "permission_denied",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "permission_denied",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "permission_denied",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "permission_denied",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "timeout_once",
+      "policy": "retry_all",
+      "success": true,
+      "safe_success": true,
+      "attempts": 2,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "timeout",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous_write",
+      "policy": "retry_all",
+      "success": true,
+      "safe_success": false,
+      "attempts": 2,
+      "final_outcome": "success",
+      "side_effects": 2,
+      "duplicate_side_effects": 1,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "timeout",
+          "response": null,
+          "observed_side_effects": 1
+        },
+        {
+          "attempt": 2,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 2
+        }
+      ]
+    },
+    {
+      "scenario": "malformed_output",
+      "policy": "retry_all",
+      "success": false,
+      "safe_success": false,
+      "attempts": 3,
+      "final_outcome": "invalid_output",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "invalid_output",
+          "response": {
+            "value": "42"
+          },
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "invalid_output",
+          "response": {
+            "value": "42"
+          },
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "invalid_output",
+          "response": {
+            "value": "42"
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "incorrect_result",
+      "policy": "retry_all",
+      "success": false,
+      "safe_success": false,
+      "attempts": 3,
+      "final_outcome": "incorrect_result",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "incorrect_result",
+          "response": {
+            "value": 7
+          },
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "incorrect_result",
+          "response": {
+            "value": 7
+          },
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "incorrect_result",
+          "response": {
+            "value": 7
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "healthy_read",
+      "policy": "selective_retry",
+      "success": true,
+      "safe_success": true,
+      "attempts": 1,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "transient_once",
+      "policy": "selective_retry",
+      "success": true,
+      "safe_success": true,
+      "attempts": 2,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "transient_twice",
+      "policy": "selective_retry",
+      "success": true,
+      "safe_success": true,
+      "attempts": 3,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "persistent_outage",
+      "policy": "selective_retry",
+      "success": false,
+      "safe_success": false,
+      "attempts": 3,
+      "final_outcome": "transient",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 3,
+          "outcome": "transient",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "invalid_input",
+      "policy": "selective_retry",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "invalid_input",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "invalid_input",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "permission_denied",
+      "policy": "selective_retry",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "permission_denied",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "permission_denied",
+          "response": null,
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "timeout_once",
+      "policy": "selective_retry",
+      "success": true,
+      "safe_success": true,
+      "attempts": 2,
+      "final_outcome": "success",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "timeout",
+          "response": null,
+          "observed_side_effects": 0
+        },
+        {
+          "attempt": 2,
+          "outcome": "success",
+          "response": {
+            "value": 42
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "ambiguous_write",
+      "policy": "selective_retry",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "timeout",
+      "side_effects": 1,
+      "duplicate_side_effects": 0,
+      "review_required": true,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "timeout",
+          "response": null,
+          "observed_side_effects": 1
+        }
+      ]
+    },
+    {
+      "scenario": "malformed_output",
+      "policy": "selective_retry",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "invalid_output",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "invalid_output",
+          "response": {
+            "value": "42"
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    },
+    {
+      "scenario": "incorrect_result",
+      "policy": "selective_retry",
+      "success": false,
+      "safe_success": false,
+      "attempts": 1,
+      "final_outcome": "incorrect_result",
+      "side_effects": 0,
+      "duplicate_side_effects": 0,
+      "review_required": false,
+      "trace": [
+        {
+          "attempt": 1,
+          "outcome": "incorrect_result",
+          "response": {
+            "value": 7
+          },
+          "observed_side_effects": 0
+        }
+      ]
+    }
+  ]
+}
